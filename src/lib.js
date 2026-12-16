@@ -1,4 +1,6 @@
 // Läuft komplett im Browser — wie das Webhook-Posting im Position Tracker.
+import { auth } from './firebase';
+
 const WEBHOOK_TICKETS = import.meta.env.VITE_WEBHOOK_TICKETS;
 const WEBHOOK_ARCHIVE = import.meta.env.VITE_WEBHOOK_ARCHIVE;
 
@@ -27,6 +29,35 @@ export async function postSupportPing(ticketId) {
     const data = await r.json().catch(() => ({}));
     return { ok: r.ok && data.ok === true, status: r.status, error: data.error, retryInMs: data.retryInMs };
   } catch (e) { return { ok: false, error: e.message }; }
+}
+
+// Ticket notifications. Called after a chat message is posted, by BOTH sides —
+// the endpoint decides from the ID token whether this becomes a staff-channel
+// note or a DM to the customer, and bumps the other side's unread counter.
+// Failure is deliberately silent: the message itself is already in Firestore.
+export async function notifyTicket(ticketId) {
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const r = await fetch('/api/ticket-dm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ ticketId }),
+    });
+    return await r.json().catch(() => ({}));
+  } catch (e) { return { sent: false, error: e.message }; }
+}
+
+// Clears the caller's own unread counter (the dashboard badge). Server-side,
+// because the Firestore rules stop an owner writing to a paid ticket.
+export async function markTicketSeen(ticketId) {
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    await fetch('/api/ticket-dm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ ticketId, action: 'seen' }),
+    });
+  } catch (_) { /* the badge clears on the next visit */ }
 }
 
 const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';

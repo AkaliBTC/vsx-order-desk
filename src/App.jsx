@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth, login } from './auth';
+import { useUnread } from './unread';
 import Shop from './pages/Shop';
 import Ticket from './pages/Ticket';
 import Admin from './pages/Admin';
@@ -7,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 
 function Header() {
   const { user, logout } = useAuth();
+  const unread = useUnread();
   if (!user) return null; // clean, full-screen login — no header button
   return (
     <header className="app-header">
@@ -16,7 +18,18 @@ function Header() {
         <span className="eyebrow eyebrow-plain hide-sm">Order Desk</span>
       </Link>
       <nav style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-        <Link to="/dashboard" className="btn-ghost" style={{ textDecoration: 'none', padding: '8px 16px' }}>Dashboard</Link>
+        <Link to="/dashboard" className="btn-ghost"
+          style={{ textDecoration: 'none', padding: '8px 16px', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          Dashboard
+          {unread > 0 && (
+            <span className="mono" aria-label={`${unread} unread messages`} style={{
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999,
+              background: 'var(--au-primary)', color: '#121212',
+              fontSize: 11, fontWeight: 600, lineHeight: 1,
+            }}>{unread > 9 ? '9+' : unread}</span>
+          )}
+        </Link>
         {user.isAdmin
           ? <span className="tag gold">Admin</span>
           : user.isMod ? <span className="tag" style={{ color: '#7aa2f7', borderColor: '#34406b' }}>Moderator</span> : null}
