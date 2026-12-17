@@ -703,3 +703,30 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
   .sample-report { padding: 24px; }
   .sample-shots { height: 260px; }
 }
+
+/* Hero proof ---------------------------------------------------------------
+   The realised quarter, 2x2. Gold numerals are the only colour; everything
+   else is hairline and grey so the figures carry the panel. */
+.hero-proof { padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+.hero-proof-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--au-line);
+}
+.hero-proof-cell { display: flex; flex-direction: column; gap: 8px; padding: 22px 0; }
+.hero-proof-cell:nth-child(even) { border-left: 1px solid var(--au-hairline); padding-left: 24px; }
+.hero-proof-cell:nth-child(n+3) { border-top: 1px solid var(--au-hairline); }
+.hero-proof-value { font-size: 44px; line-height: 1; letter-spacing: -.02em; color: var(--au-primary); }
+.hero-proof-note { font-size: 12px; line-height: 1.45; color: var(--tx-3); }
+.hero-proof-foot { margin: 0; font-size: 11px; line-height: 1.6; color: var(--tx-3); }
+
+/* The hero light is 620px wide; on phones it pushed the layout wider than
+   the screen and the browser zoomed the whole page out. */
+html { overflow-x: clip; }
+.hero-section { overflow-x: clip; }
+@media (max-width: 767px) {
+  .hero-facts { margin-top: 28px; }
+  .hero-proof { padding: 20px; }
+  .hero-proof-cell { padding: 16px 0; }
+  .hero-proof-cell:nth-child(even) { padding-left: 16px; }
+  .hero-proof-value { font-size: 32px; }
+}
