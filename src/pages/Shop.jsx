@@ -301,10 +301,6 @@ export default function Shop() {
   return (
     <>
       <Hero fromMonthly={fromMonthly} />
-      <TrackRecord />
-      <Proof />
-      <SampleReport />
-      <IncludedStrip freebies={cat.freebies} />
 
       <div className="shell cols-main" id="packs" style={{ paddingBottom: 120 }}>
       <section>
@@ -482,6 +478,9 @@ export default function Shop() {
       </aside>
       </div>
 
+      <IncludedStrip freebies={cat.freebies} />
+      <Proof />
+      <SampleReport />
       <HowItWorks />
       <Testimonials />
       <FreeTier />
@@ -954,46 +953,32 @@ function RuleHead({ children }) {
   return <div className="rule-head"><p className="eyebrow">{children}</p></div>;
 }
 
-// The right-hand hero panel. An abstract sequence, not a live chart and not
-// a dashboard mock-up: hollow gold up-candles, dark down-candles, drawn once.
-// [bodyTop, bodyHeight, isUp, upperWick, lowerWick] — wicks are drawn as two
-// separate segments above and below the body, never through it.
-const CANDLES = [
-  [64, 30, 0, 10, 14], [58, 24, 1, 16, 8],  [61, 34, 0, 6, 12],  [52, 20, 1, 12, 10],
-  [56, 26, 1, 8, 16],  [44, 18, 0, 14, 6],  [48, 30, 0, 10, 10], [40, 22, 1, 18, 8],
-  [46, 26, 0, 6, 14],  [34, 16, 1, 12, 12], [38, 24, 1, 8, 6],   [28, 14, 0, 16, 10],
-  [33, 22, 0, 10, 8],  [24, 12, 1, 14, 14], [29, 20, 0, 8, 10],  [20, 30, 0, 12, 6],
-  [26, 40, 0, 6, 16],  [18, 26, 0, 18, 10],
-];
-
-function HeroSequence() {
+// The right-hand hero panel is the proof: the realised figures from the last
+// Quarterly Performance Memorandum (QUARTER / STATS below). No illustration,
+// no mock-up. Ordering happens in one place only, the shop right below.
+function HeroProof() {
   return (
-    <div className="card" style={{ position: 'relative', minHeight: 460, padding: 28, overflow: 'hidden' }}>
-      <p className="eyebrow eyebrow-plain" style={{ margin: 0 }}>Sequence</p>
-      <motion.svg viewBox="0 0 420 300" width="100%" height="330" aria-hidden
-        style={{ display: 'block', marginTop: 24 }}
-        initial={{ clipPath: 'inset(0 100% 0 0)' }}
-        animate={{ clipPath: 'inset(0 0% 0 0)' }}
-        transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}>
-        {CANDLES.map(([y, h, up, uw, lw], i) => {
-          const x = 12 + i * 22;
-          const top = y * 3;
-          const bottom = top + h * 3;
-          const stroke = up ? 'var(--au-primary)' : '#3A322B';
-          return (
-            <g key={i}>
-              <line x1={x + 6} y1={top - uw} x2={x + 6} y2={top} stroke={stroke} strokeWidth="1.2" />
-              <line x1={x + 6} y1={bottom} x2={x + 6} y2={bottom + lw} stroke={stroke} strokeWidth="1.2" />
-              <rect x={x} y={top} width="12" height={h * 3} rx="1"
-                fill={up ? 'var(--vsx-panel)' : 'var(--vsx-panel-hi)'}
-                stroke={stroke} strokeWidth="1.2" />
-            </g>
-          );
-        })}
-      </motion.svg>
-      <span className="mono" style={{ position: 'absolute', bottom: 22, left: 28, right: 28, fontSize: 11, letterSpacing: '.06em', color: 'var(--tx-3)' }}>
-        PUBLISHED BEFORE THE MOVE
-      </span>
+    <div className="card hero-proof" id="track-record">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+        <p className="eyebrow eyebrow-plain" style={{ margin: 0 }}>Track record</p>
+        <span className="mono" style={{ fontSize: 11, letterSpacing: '.08em', color: 'var(--tx-3)' }}>{QUARTER} · OWN CAPITAL</span>
+      </div>
+      <div className="hero-proof-grid">
+        {STATS.map(([label, value, note], i) => (
+          <motion.div key={label} className="hero-proof-cell"
+            initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ duration: 0.6, delay: 0.3 + i * 0.07, ease: [0.16, 1, 0.3, 1] }}>
+            <span className="eyebrow eyebrow-plain">{label}</span>
+            <span className="mono display hero-proof-value">{value}</span>
+            <span className="hero-proof-note">{note}</span>
+          </motion.div>
+        ))}
+      </div>
+      <p className="hero-proof-foot">
+        Realised closed trades on proprietary capital, as reported in the Quarterly Report
+        with the full trade log. No client money is managed. Past performance is not
+        indicative of future results.
+      </p>
     </div>
   );
 }
@@ -1004,13 +989,13 @@ function Hero({ fromMonthly }) {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   return (
-    <section className="hero-section" style={{ position: 'relative', maxWidth: 1280, margin: '0 auto', padding: '0 40px 120px' }}>
+    <section className="hero-section" style={{ position: 'relative', maxWidth: 1280, margin: '0 auto', padding: '0 40px 72px' }}>
       <div aria-hidden className="hero-light"
         style={{ position: 'absolute', left: '2%', top: '6%', width: 620, height: 420, pointerEvents: 'none' }} />
       <div className="hero-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,7fr) minmax(0,5fr)', gap: 28, alignItems: 'center' }}>
-        <div style={{ position: 'relative', padding: '72px 0' }}>
+        <div style={{ position: 'relative', padding: '48px 0' }}>
           <RuleHead>Independent market analysis house</RuleHead>
-          <h1 style={{ fontSize: 'clamp(40px,7vw,88px)', lineHeight: 0.92, letterSpacing: '-.025em', margin: '32px 0 0' }}>
+          <h1 style={{ fontSize: 'clamp(40px,6.4vw,80px)', lineHeight: 0.92, letterSpacing: '-.025em', margin: '32px 0 0' }}>
             <motion.span style={{ display: 'block' }}
               initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               transition={{ duration: 0.7, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}>We called</motion.span>
@@ -1037,11 +1022,11 @@ function Hero({ fromMonthly }) {
           <div className="hero-facts">
             <span>{fromMonthly != null ? `From ${fmt(fromMonthly)} / month` : 'Transparent pricing'}</span>
             <span>Own capital only</span>
-            <span>Published track record</span>
+            <span>PayPal · USDT</span>
           </div>
         </div>
-        <div className="hide-sm" style={{ position: 'relative' }}>
-          <HeroSequence />
+        <div style={{ position: 'relative' }}>
+          <HeroProof />
         </div>
       </div>
     </section>
@@ -1273,50 +1258,17 @@ function ClosingCta() {
 }
 
 /* ----------------------------------------------------------------------
-   Track record. Figures are taken verbatim from the Q2 2026 Quarterly
-   Performance Memorandum and are stated with the same qualifications the
-   memorandum itself carries: realised closed trades, proprietary capital,
-   one quarter. Update QUARTER and STATS when the next memorandum ships.
+   Track record. Figures are taken verbatim from the Q3 2026 Quarterly
+   Report (Full Portfolio): realised closed trades, proprietary capital,
+   one quarter. Update QUARTER and STATS when the next report ships.
    ---------------------------------------------------------------------- */
-const QUARTER = 'Q2 2026';
+const QUARTER = 'Q3 2026';
 const STATS = [
-  ['Win rate', '95%', '63 winners of 66 closed'],
-  ['Win / loss ratio', '2.05', '+13.8% avg win · −6.7% avg loss'],
-  ['Closed trades', '66', 'documented with entry and exit'],
-  ['Max drawdown', '−5.16%', 'realised plus float, base 100'],
+  ['Win rate', '98%', '141 winners of 144 closed'],
+  ['Win / loss ratio', '1.23', '+14.6% avg win · −11.9% avg loss'],
+  ['Closed trades', '144', 'documented with entry and exit'],
+  ['Avg per trade', '+14.05%', 'across all 144 closed trades'],
 ];
-
-function TrackRecord() {
-  return (
-    <section className="section" id="track-record" style={{ paddingBottom: 120 }}>
-      <RuleHead>Track record · {QUARTER}</RuleHead>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, margin: '20px 0 28px' }}>
-        <h2 style={{ fontSize: 'clamp(28px,3.4vw,44px)', margin: 0, maxWidth: '16ch' }}>
-          Every closed trade, published
-        </h2>
-        <p style={{ color: 'var(--tx-2)', fontSize: 14, maxWidth: '46ch', margin: 0 }}>
-          A hit rate without a sample size is marketing. These are the figures from the last Quarterly
-          Performance Memorandum, on our own capital, with the full trade log attached to it.
-        </p>
-      </div>
-      <div className="stat-band">
-        {STATS.map(([label, value, note]) => (
-          <motion.div key={label} className="stat"
-            initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}>
-            <span className="eyebrow eyebrow-plain">{label}</span>
-            <span className="mono display stat-value">{value}</span>
-            <span style={{ color: 'var(--tx-3)', fontSize: 12 }}>{note}</span>
-          </motion.div>
-        ))}
-      </div>
-      <p style={{ color: 'var(--tx-3)', fontSize: 12, lineHeight: 1.6, margin: '18px 0 0', maxWidth: '80ch' }}>
-        Realised closed trades on proprietary capital for {QUARTER}, as reported in the Quarterly Performance
-        Memorandum. No client money is managed. Past performance is not indicative of future results.
-      </p>
-    </section>
-  );
-}
 
 /* Sample of the research that ships free with every pack. */
 function SampleReport() {

@@ -7,7 +7,7 @@ import {
 import { db, auth } from '../firebase';
 import { useAuth } from '../auth';
 import { PAYMENT, fmt } from '../data';
-import { postProofImage, postPayHint, postSupportPing } from '../lib';
+import { postProofImage, postPayHint, postSupportPing, notifyTicket, markTicketSeen } from '../lib';
 
 export default function Ticket() {
   const { id } = useParams();
@@ -228,7 +228,7 @@ function PaymentInstructions({ ticket, onChangeMethod }) {
       </div>
       <p style={{ color: 'var(--vsx-muted)', fontSize: 14, marginTop: 8 }}>
         {isTron
-          ? 'Send the amount below in USDT (TRC20) to the address, then paste your transaction ID to unlock your access automatically. Sending a little more is fine.'
+          ? 'Send the amount below in USDT (TRC20) to the address, then paste your transaction ID to unlock your access automatically. Sending a little more is fine, but requires a manual check by the team.'
           : 'Send the amount to the PayPal account below and attach a proof screenshot.'}
       </p>
 
@@ -322,6 +322,13 @@ export function Chat({ ticket, user }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
+  // Reading the thread clears this side's badge. Keyed on the message count so
+  // a reply arriving while the ticket is open does not leave a stale counter.
+  useEffect(() => {
+    if (!messages.length) return;
+    markTicketSeen(ticket.id);
+  }, [ticket.id, messages.length]);
+
   const send = async () => {
     const body = text.trim();
     if (!body) return;
@@ -332,16 +339,10 @@ export function Chat({ ticket, user }) {
       body,
       at: serverTimestamp(),
     });
-    // Team replies ping the customer on Discord (server throttles to 1 DM / 15 min).
-    if (user.isMod) {
-      try {
-        const idToken = await auth.currentUser.getIdToken();
-        await fetch('/api/ticket-dm', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-          body: JSON.stringify({ ticketId: ticket.id }),
-        });
-      } catch (_) { /* non-fatal — the message is already posted */ }
-    }
+    // Both directions notify. A team reply DMs the customer; a customer message
+    // posts a quiet note in the staff channel. Before this, a customer writing
+    // here reached Discord through nothing at all.
+    await notifyTicket(ticket.id);
   };
 
   return (
