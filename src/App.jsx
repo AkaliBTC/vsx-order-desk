@@ -91,6 +91,15 @@ function Gate({ children, mod }) {
       <div className="rise" style={{ animationDelay: '.26s' }}>
         <DiscordButton onClick={login} big />
       </div>
+      <div className="rise login-why" style={{ animationDelay: '.32s' }}>
+        <p className="eyebrow eyebrow-plain" style={{ margin: 0 }}>Why Discord?</p>
+        <p style={{ margin: 0 }}>
+          Your packs are delivered as roles on the VisionX Discord server, which unlock the analysis
+          channels and the tracker. Signing in with Discord is how we know which account gets the role.
+          You need to be a member of the server to order.
+        </p>
+        <a href="https://discord.gg/b8btM4zdRr" target="_blank" rel="noreferrer">Not on the server yet? Join the VisionX Discord →</a>
+      </div>
     </div>
   );
   if (mod && !user.isMod) return <Navigate to="/" replace />;

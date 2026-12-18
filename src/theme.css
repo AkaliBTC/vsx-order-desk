@@ -730,3 +730,13 @@ html { overflow-x: clip; }
   .hero-proof-cell:nth-child(even) { padding-left: 16px; }
   .hero-proof-value { font-size: 32px; }
 }
+
+/* Login: why Discord (customer to-do, point 1) */
+.login-why {
+  position: relative; margin-top: 44px; max-width: 460px; padding-top: 22px;
+  border-top: 1px solid var(--au-hairline);
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+  font-size: 13px; line-height: 1.6; color: var(--tx-3);
+}
+.login-why a { color: var(--au-primary); text-decoration: none; font-size: 13px; }
+.login-why a:hover { text-decoration: underline; text-underline-offset: 4px; }
