@@ -81,7 +81,7 @@ export default async function handler(req, res) {
       reminded += 1;
     }
 
-    // 3) Loyalty auto-grant: 1 year of continuous coverage (gaps ≤ 3 days), still covered now.
+    // 3) Loyalty auto-grant: 18 months of continuous coverage (gaps ≤ 3 days), still covered now.
     let loyaltyGranted = 0;
     let loyaltyRoleId = '';
     try {
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
       loyaltyRoleId = (cat.exists ? cat.data().loyaltyRoleId : '') || '';
     } catch (_) {}
     if (loyaltyRoleId) {
-      const YEAR = 365 * 24 * 3600 * 1000;
+      const LOYALTY_AFTER = 548 * 24 * 3600 * 1000;           // 18 months
       const GRACE = 3 * 24 * 3600 * 1000;
       const tracks = await db.collection('loyalty_track').get();
       for (const d of tracks.docs) {
@@ -98,15 +98,15 @@ export default async function handler(req, res) {
         const start = t.streakStart ? t.streakStart.toMillis() : Date.now();
         const covered = t.coveredUntil ? t.coveredUntil.toMillis() : 0;
         const stillCovered = covered >= Date.now() - GRACE;     // streak hasn't lapsed
-        const yearReached = (Date.now() - start) >= YEAR;        // continuous for ≥ 1 year
-        if (stillCovered && yearReached) {
+        const reached = (Date.now() - start) >= LOYALTY_AFTER;  // continuous for ≥ 18 months
+        if (stillCovered && reached) {
           const r = await fetch(`${API}/guilds/${process.env.DISCORD_GUILD_ID}/members/${d.id}/roles/${loyaltyRoleId}`, {
             method: 'PUT', headers: { Authorization: BOT() },
           });
           if (r.ok || r.status === 204) {
             await d.ref.set({ granted: true, grantedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
             await dm(d.id,
-              `🏆 **One year with VisionX!** Thank you for staying with us for a full year. 🤍\n\n` +
+              `🏆 **18 months with VisionX!** Thank you for staying with us for a year and a half. 🤍\n\n` +
               `Your **Loyalty** status is now active — enjoy **10% off** all analysis from here on.`);
             loyaltyGranted += 1;
           }
