@@ -357,7 +357,10 @@ export function Chat({ ticket, user }) {
             );
           }
           const isTeam = role === 'mod';
-          const onRight = isTeam; // team always right, customer always left — identical for everyone
+          // Messenger convention: your own side on the right, the other side on
+          // the left. Customers see themselves right; staff see the team right.
+          const mine = user.isMod ? isTeam : role === 'customer';
+          const onRight = mine;
           return (
             <div key={m.id} style={{ alignSelf: onRight ? 'flex-end' : 'flex-start', maxWidth: '78%', display: 'flex', flexDirection: 'column', alignItems: onRight ? 'flex-end' : 'flex-start' }}>
               <div className="mono" style={{ fontSize: 10, color: isTeam ? 'var(--vsx-gold-2)' : 'var(--vsx-muted)', margin: '0 8px 3px' }}>

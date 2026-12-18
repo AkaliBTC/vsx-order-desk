@@ -26,8 +26,46 @@ function Au({ value }) {
   );
 }
 
+const DISCORD_INVITE = 'https://discord.gg/b8btM4zdRr';
+
+// Roles are delivered on the VisionX Discord server, so a customer who is not
+// a member cannot receive what they pay for. Shown instead of "Open ticket"
+// when Discord says definitively that the user is not on the server.
+function JoinGate({ compact = false }) {
+  const { refreshRoles } = useAuth();
+  const [state, setState] = useState('idle'); // idle | checking | still-out
+  const check = async () => {
+    setState('checking');
+    const inGuild = await refreshRoles();
+    setState(inGuild === false ? 'still-out' : 'idle');
+  };
+  if (compact) {
+    return <a className="btn" href={DISCORD_INVITE} target="_blank" rel="noreferrer">Join Discord to order</a>;
+  }
+  return (
+    <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: 'var(--tx-2)' }}>
+        Your access is delivered as roles on our Discord server, and you are not a member yet.
+        Join first, then come back here to order.
+      </p>
+      <a className="btn" href={DISCORD_INVITE} target="_blank" rel="noreferrer" style={{ width: '100%', textAlign: 'center' }}>
+        Join the VisionX Discord
+      </a>
+      <button type="button" className="btn-ghost" style={{ width: '100%' }} onClick={check} disabled={state === 'checking'}>
+        {state === 'checking' ? 'Checking…' : 'I’ve joined, check again'}
+      </button>
+      {state === 'still-out' && (
+        <p role="status" style={{ margin: 0, fontSize: 12, color: 'var(--au-core)' }}>
+          Discord still doesn’t list you as a member. Accept the invite in Discord, then try again.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Shop() {
   const { user } = useAuth();
+  const notInGuild = user?.inGuild === false;
   const navigate = useNavigate();
   const cat = useCatalogue();
   const [basket, setBasket] = useState([]);
@@ -471,7 +509,9 @@ export default function Shop() {
                     style={{ color: 'var(--au-primary)', fontSize: 28, lineHeight: 1, letterSpacing: '-.02em' }}><Au value={fmt(total)} /></motion.span>
                 </AnimatePresence>
               </div>
-              <motion.button className="btn" whileTap={{ scale: 0.97 }} style={{ width: '100%', marginTop: 16 }} onClick={() => setConsentOpen(true)}>Open ticket</motion.button>
+              {notInGuild ? <JoinGate /> : (
+                <motion.button className="btn" whileTap={{ scale: 0.97 }} style={{ width: '100%', marginTop: 16 }} onClick={() => setConsentOpen(true)}>Open ticket</motion.button>
+              )}
             </>
           )}
         </div>
@@ -496,12 +536,12 @@ export default function Shop() {
               <Au value={fmt(total)} />
             </div>
           </div>
-          <button className="btn" onClick={() => setConsentOpen(true)}>Open ticket</button>
+          {notInGuild ? <JoinGate compact /> : <button className="btn" onClick={() => setConsentOpen(true)}>Open ticket</button>}
         </div>
       )}
 
       <AnimatePresence>
-        {consentOpen && (
+        {consentOpen && !notInGuild && (
           <ConsentModal discKeys={discKeys} total={total} onClose={() => setConsentOpen(false)}
           onConfirm={async () => {
             const items = [...lineItems.map(({ disc, bi, ...rest }) => rest), ...discountLines];
