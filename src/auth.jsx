@@ -23,6 +23,31 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [authError, setAuthError] = useState(null);
 
+  // Live role refresh from Discord, so adding/removing a role (or joining the
+  // server) takes effect without a re-login. Also exposed as refreshRoles()
+  // for the "I've joined" button in the shop. Returns the fresh inGuild value.
+  const refreshRoles = async () => {
+    const fbUser = auth.currentUser;
+    if (!fbUser) return undefined;
+    try {
+      const idToken = await fbUser.getIdToken();
+      const r = await fetch('/api/me?action=roles', {
+        method: 'POST', headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (!r.ok) return undefined;
+      const d = await r.json();
+      setUser((u) => (u ? {
+        ...u,
+        owns: Array.isArray(d.owns) ? d.owns : u.owns,
+        loyalty: !!d.loyalty,
+        isMod: d.mod === true || d.admin === true,
+        isAdmin: d.admin === true,
+        inGuild: typeof d.inGuild === 'boolean' ? d.inGuild : u.inGuild,
+      } : u));
+      return d.inGuild;
+    } catch (_) { return undefined; /* keep cached claims */ }
+  };
+
   // Profil + Mod-Status aus den Firebase Custom Claims.
   useEffect(() => {
     return onAuthStateChanged(auth, async (fbUser) => {
@@ -36,27 +61,11 @@ export function AuthProvider({ children }) {
         isAdmin: token.claims.admin === true,
         owns: Array.isArray(token.claims.owns) ? token.claims.owns : [],
         loyalty: token.claims.loyalty === true,
+        // true / false / null (unknown). Only false blocks checkout.
+        inGuild: typeof token.claims.inGuild === 'boolean' ? token.claims.inGuild : null,
       });
       setReady(true);
-
-      // Then refresh roles LIVE from Discord, so adding/removing a role in Discord
-      // takes effect on the next page load — no re-login required.
-      try {
-        const idToken = await fbUser.getIdToken();
-        const r = await fetch('/api/me?action=roles', {
-          method: 'POST', headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (r.ok) {
-          const d = await r.json();
-          setUser((u) => (u ? {
-            ...u,
-            owns: Array.isArray(d.owns) ? d.owns : u.owns,
-            loyalty: !!d.loyalty,
-            isMod: d.mod === true || d.admin === true,
-            isAdmin: d.admin === true,
-          } : u));
-        }
-      } catch (_) { /* keep cached claims */ }
+      await refreshRoles();
     });
   }, []);
 
@@ -91,7 +100,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthCtx.Provider value={{ user, ready, authError, login, logout: () => signOut(auth) }}>
+    <AuthCtx.Provider value={{ user, ready, authError, login, refreshRoles, logout: () => signOut(auth) }}>
       {children}
     </AuthCtx.Provider>
   );
