@@ -4,6 +4,43 @@ import { db, auth } from '../firebase';
 import { useAuth } from '../auth';
 import { fmt, PRESTIGE } from '../data';
 
+// Order Desk tutorial (customer to-do, point 7). Drop the two PDFs into
+// public/ under exactly these names. The section only appears once the files
+// are really there: the SPA rewrite answers missing paths with index.html,
+// so we check the content type, not just the status.
+const GUIDES = [
+  { href: '/VisionX_Order_Desk_Tutorial.pdf', label: 'Desktop version' },
+  { href: '/VisionX_Order_Desk_Tutorial_Mobile.pdf', label: 'Mobile version' },
+];
+
+function TutorialCard() {
+  const [available, setAvailable] = useState([]);
+  useEffect(() => {
+    let live = true;
+    Promise.all(GUIDES.map((g) => fetch(g.href, { method: 'HEAD' })
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('pdf') ? g : null))
+      .catch(() => null)))
+      .then((res) => { if (live) setAvailable(res.filter(Boolean)); });
+    return () => { live = false; };
+  }, []);
+  if (!available.length) return null;
+  return (
+    <div>
+      <p className="eyebrow" style={{ marginBottom: 10 }}>How the Order Desk works</p>
+      <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--tx-2)', maxWidth: '44ch', lineHeight: 1.55 }}>
+          Step-by-step guide from sign-in to payment and your roles. Download it as a PDF.
+        </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {available.map((g) => (
+            <a key={g.href} className="btn-ghost" href={g.href} download style={{ textDecoration: 'none' }}>{g.label} ↓</a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const [tx, setTx] = useState(null);
@@ -184,6 +221,8 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <TutorialCard />
 
       <div>
         <p className="eyebrow" style={{ marginBottom: 10 }}>Your purchases</p>
