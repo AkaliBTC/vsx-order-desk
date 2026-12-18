@@ -145,6 +145,74 @@ function Payment({ ticket }) {
   return <PaymentInstructions ticket={ticket} onChangeMethod={changeMethod} />;
 }
 
+// TRC20 helpers (customer to-do, point 3): network confirmation, QR code,
+// and plain-language help for people who have never sent crypto.
+function useNetworkConfirmed(ticketId) {
+  const key = `vsx-trc20-ok-${ticketId}`;
+  const [ok, setOk] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch (_) { return false; } });
+  const confirm = () => { setOk(true); try { localStorage.setItem(key, '1'); } catch (_) {} };
+  return [ok, confirm];
+}
+
+function AddressQr({ address }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let live = true;
+    import('qrcode').then(({ default: QR }) => QR.toDataURL(address, {
+      margin: 1, width: 296, errorCorrectionLevel: 'M',
+      color: { dark: '#121212', light: '#F6EED6' },
+    })).then((url) => { if (live) setSrc(url); }).catch(() => {});
+    return () => { live = false; };
+  }, [address]);
+  if (!src) return <div className="trc-qr" aria-hidden />;
+  return <img className="trc-qr" src={src} width={148} height={148} alt="QR code of the TRC20 payment address" />;
+}
+
+function NetworkConfirm({ onConfirm }) {
+  return (
+    <div className="trc-confirm">
+      <p className="eyebrow eyebrow-plain" style={{ margin: 0 }}>Before you send</p>
+      <p style={{ margin: 0 }}>
+        In your wallet or exchange, choose <strong>USDT</strong> and the network <strong>TRON (TRC20)</strong>.
+      </p>
+      <p style={{ margin: 0, color: 'var(--tx-3)' }}>
+        Not Ethereum (ERC20), not BNB Smart Chain (BEP20). USDT sent on another network does not arrive
+        and cannot be recovered.
+      </p>
+      <button type="button" className="btn" style={{ width: '100%' }} onClick={onConfirm}>
+        I&rsquo;ll send on TRON (TRC20), show the address
+      </button>
+    </div>
+  );
+}
+
+function TronHelp({ amount }) {
+  return (
+    <details className="trc-help">
+      <summary>New to crypto? How to pay</summary>
+      <div className="trc-help-body">
+        <div>
+          <p className="trc-help-h">From an exchange (Binance, Bybit, OKX, Kraken …)</p>
+          <p>Withdraw USDT, network TRON (TRC20). You don&rsquo;t need TRX, the exchange takes its fee in USDT.
+            Many exchanges subtract that fee from what you send, so check that the amount that arrives
+            (often shown as &ldquo;Receive amount&rdquo;) is at least <strong className="mono">{amount.toFixed(2)} USDT</strong>.
+            Otherwise the payment can&rsquo;t be confirmed automatically.</p>
+        </div>
+        <div>
+          <p className="trc-help-h">From a wallet (Trust Wallet, TronLink …)</p>
+          <p>The network fee is paid in <strong>TRX</strong>, not USDT. Keep a few dollars&rsquo; worth of TRX in the same
+            wallet, otherwise the transfer fails. Your wallet shows the exact fee before you confirm.</p>
+        </div>
+        <div>
+          <p className="trc-help-h">Where to find the transaction ID</p>
+          <p>Exchange: withdrawal history, look for &ldquo;TxID&rdquo;. Wallet: open the transaction, look for
+            &ldquo;Hash&rdquo; or &ldquo;Transaction ID&rdquo;. It&rsquo;s a 64-character code; paste it below.</p>
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function PaymentInstructions({ ticket, onChangeMethod }) {
   const p = ticket.payment;
   const [cooldown, setCooldown] = useState(15);
@@ -163,6 +231,8 @@ function PaymentInstructions({ ticket, onChangeMethod }) {
 
   const isTron = p.method === 'trc20';
   const address = isTron ? p.address : PAYMENT.paypalHandle;
+  const [netOk, confirmNet] = useNetworkConfirmed(ticket.id);
+  const showDetails = !isTron || netOk || ticket.status === 'paid';
   const amount = ticket.total;   // send exactly the total — overpaying is fine, we verify the tx
   const reported = !!p.markedPaidAt || submitting;
 
@@ -220,17 +290,30 @@ function PaymentInstructions({ ticket, onChangeMethod }) {
           : 'Send the amount to the PayPal account below and attach a proof screenshot.'}
       </p>
 
-      <div style={{ background: 'var(--vsx-charcoal-3)', borderRadius: 8, padding: 14, marginTop: 14 }}>
-        <div className="eyebrow">Amount</div>
-        <div className="mono display" style={{ fontSize: 22, color: 'var(--vsx-gold)' }}>
-          {isTron ? `${amount.toFixed(2)} USDT` : fmt(amount)}
+      {!showDetails && <NetworkConfirm onConfirm={confirmNet} />}
+
+      {showDetails && (
+        <div className={isTron ? 'trc-box' : ''} style={{ background: 'var(--vsx-charcoal-3)', borderRadius: 8, padding: 14, marginTop: 14 }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="eyebrow">Amount</div>
+            <div className="mono display" style={{ fontSize: 22, color: 'var(--vsx-gold)', display: 'flex', alignItems: 'baseline', gap: 12 }}>
+              {isTron ? `${amount.toFixed(2)} USDT` : fmt(amount)}
+              {isTron && (
+                <button onClick={() => navigator.clipboard.writeText(amount.toFixed(2))} style={{ background: 'none', color: 'var(--vsx-gold)', padding: 0, fontSize: 13, fontFamily: 'inherit' }}>Copy</button>
+              )}
+            </div>
+            {isTron && <div className="mono" style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 4 }}>Network: TRON (TRC20)</div>}
+            <div className="eyebrow" style={{ marginTop: 12 }}>{isTron ? 'Address (TRC20)' : 'PayPal'}</div>
+            <div className="mono" style={{ wordBreak: 'break-all', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+              <span>{address}</span>
+              <button onClick={() => navigator.clipboard.writeText(address)} style={{ background: 'none', color: 'var(--vsx-gold)', padding: 0, flexShrink: 0, whiteSpace: 'nowrap', alignSelf: 'flex-start' }}>Copy</button>
+            </div>
+          </div>
+          {isTron && address && <AddressQr address={address} />}
         </div>
-        <div className="eyebrow" style={{ marginTop: 12 }}>{isTron ? 'Address (TRC20)' : 'PayPal'}</div>
-        <div className="mono" style={{ wordBreak: 'break-all', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-          <span>{address}</span>
-          <button onClick={() => navigator.clipboard.writeText(address)} style={{ background: 'none', color: 'var(--vsx-gold)', padding: 0 }}>Copy</button>
-        </div>
-      </div>
+      )}
+
+      {isTron && showDetails && ticket.status !== 'paid' && <TronHelp amount={amount} />}
 
       {!isTron && !reported && (
         <div style={{ marginTop: 14 }}>
@@ -239,7 +322,7 @@ function PaymentInstructions({ ticket, onChangeMethod }) {
         </div>
       )}
 
-      {isTron && ticket.status !== 'paid' && (
+      {isTron && showDetails && ticket.status !== 'paid' && (
         <div style={{ marginTop: 16 }}>
           <label className="eyebrow">Transaction ID</label>
           <input value={txId} onChange={(e) => setTxId(e.target.value)} placeholder="Paste your TRC20 transaction hash"
