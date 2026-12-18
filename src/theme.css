@@ -740,3 +740,29 @@ html { overflow-x: clip; }
 }
 .login-why a { color: var(--au-primary); text-decoration: none; font-size: 13px; }
 .login-why a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* TRC20 helpers (customer to-do, point 3) */
+.trc-confirm {
+  margin-top: 14px; padding: 16px; border-radius: 8px;
+  border: 1px solid var(--au-line); background: var(--vsx-inset);
+  display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--tx-2);
+}
+.trc-confirm strong { color: var(--tx-1); font-weight: 600; }
+.trc-box { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px; align-items: center; }
+.trc-qr { width: 148px; height: 148px; border-radius: 8px; display: block; background: var(--vsx-panel-hi); }
+@media (max-width: 767px) {
+  /* Paying from the same phone: the QR can't be scanned, copy buttons do the job. */
+  .trc-box { grid-template-columns: 1fr; }
+  .trc-qr { display: none; }
+}
+.trc-help { margin-top: 14px; border: 1px solid var(--au-hairline); border-radius: 8px; }
+.trc-help summary {
+  cursor: pointer; padding: 12px 14px; font-size: 13px; color: var(--au-primary); list-style: none;
+}
+.trc-help summary::-webkit-details-marker { display: none; }
+.trc-help summary::after { content: '+'; float: right; color: var(--tx-3); }
+.trc-help[open] summary::after { content: '–'; }
+.trc-help-body { padding: 0 14px 14px; display: grid; gap: 14px; font-size: 13px; line-height: 1.6; color: var(--tx-2); }
+.trc-help-body p { margin: 0; }
+.trc-help-body strong { color: var(--tx-1); font-weight: 600; }
+.trc-help-h { color: var(--tx-1); font-weight: 600; margin-bottom: 4px !important; }
