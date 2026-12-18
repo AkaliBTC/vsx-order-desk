@@ -47,14 +47,19 @@ export default async function handler(req, res) {
     })).json();
 
     // 3) Rollen im VisionX-Server (braucht den guilds.members.read Scope)
+    // inGuild: true = member, false = Discord says not a member (404),
+    // null = could not tell (rate limit, outage). Only a definite false
+    // blocks checkout, so a Discord hiccup never locks a real member out.
     let roles = [];
+    let inGuild = null;
     try {
-      const member = await (await fetch(
+      const r = await fetch(
         `https://discord.com/api/users/@me/guilds/${process.env.DISCORD_GUILD_ID}/member`,
         { headers: { Authorization: `Bearer ${access_token}` } },
-      )).json();
-      roles = member.roles || [];
-    } catch (_) { /* nicht im Server */ }
+      );
+      if (r.ok) { roles = (await r.json()).roles || []; inGuild = true; }
+      else if (r.status === 404) inGuild = false;
+    } catch (_) { /* unknown */ }
 
     const modRoles = (process.env.DISCORD_MOD_ROLE_ID || '')
       .split(',').map((s) => s.trim()).filter(Boolean);
@@ -79,6 +84,7 @@ export default async function handler(req, res) {
       avatar: me.avatar ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png` : null,
       owns,
       loyalty,
+      inGuild,
     });
     res.json({ token });
   } catch (e) {

@@ -1,7 +1,7 @@
 // Combined "current user" endpoint. Merged from my-roles / referral / prestige /
 // free-trial to stay within the Hobby plan's 12-serverless-function limit.
 //
-//   POST /api/me?action=roles                  -> { owns, loyalty, mod, admin }
+//   POST /api/me?action=roles                  -> { owns, loyalty, inGuild, mod, admin }
 //   POST /api/me?action=referral               -> { code, uses }
 //   GET  /api/me?action=prestige               -> { level, boost, balance }
 //   POST /api/me?action=prestige  { tier }     -> buys the next prestige tier
@@ -53,19 +53,23 @@ async function dm(userId, content) {
   } catch (_) { return false; }
 }
 
-async function memberRoles(userId) {
+async function memberLookup(userId) {
   const r = await fetch(`${API}/guilds/${GUILD()}/members/${userId}`, { headers: { Authorization: BOT() } });
-  if (r.ok) return (await r.json()).roles || [];
-  if (r.status === 404) return [];              // left the server
+  if (r.ok) return { inGuild: true, roles: (await r.json()).roles || [] };
+  if (r.status === 404) return { inGuild: false, roles: [] };   // not in / left the server
   throw new Error(`discord ${r.status}`);
+}
+
+async function memberRoles(userId) {
+  return (await memberLookup(userId)).roles;
 }
 
 /* ----------------------------- actions ------------------------------ */
 
 async function actionRoles(decoded, res) {
   const userId = decoded.uid;
-  let roles;
-  try { roles = await memberRoles(userId); }
+  let roles, inGuild;
+  try { ({ roles, inGuild } = await memberLookup(userId)); }
   catch (e) { return res.status(502).json({ error: e.message }); }
 
   let owns = [], loyalty = false;
@@ -80,7 +84,7 @@ async function actionRoles(decoded, res) {
   const modRoles = (process.env.DISCORD_MOD_ROLE_ID || '').split(',').map((s) => s.trim()).filter(Boolean);
   const adminRole = (process.env.DISCORD_ADMIN_ROLE_ID || '').trim();
   return res.json({
-    owns, loyalty,
+    owns, loyalty, inGuild,
     mod: roles.some((r) => modRoles.includes(r)),
     admin: adminRole ? roles.includes(adminRole) : false,
   });
@@ -181,6 +185,10 @@ async function actionTrial(req, decoded, res) {
   const r = await fetch(`${API}/guilds/${GUILD()}/members/${userId}/roles/${pkg.roleId}`, {
     method: 'PUT', headers: { Authorization: BOT() },
   });
+  if (r.status === 404) {
+    // Not on the server: nothing granted, trial not consumed.
+    return res.status(409).json({ error: 'Join the VisionX Discord first, then start your trial.' });
+  }
   if (!r.ok && r.status !== 204) {
     const detail = await r.text().catch(() => '');
     return res.status(502).json({ error: `discord ${r.status} ${detail.slice(0, 150)}` });
